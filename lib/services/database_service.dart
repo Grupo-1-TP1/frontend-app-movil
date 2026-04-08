@@ -1,32 +1,32 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:path/path.dart';
 import '../models/transaction.dart';
 import '../models/savings_goal.dart';
 
 class DatabaseService {
-  static Database? _db;
+  static sqflite.Database? _db;
   static const String _transactionsTable = 'transactions';
   static const String _goalsTable = 'savings_goals';
 
-  static Future<Database> get database async {
+  static Future<sqflite.Database> get database async {
     if (_db != null) return _db!;
     _db = await _initDatabase();
     return _db!;
   }
 
-  static Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
+  static Future<sqflite.Database> _initDatabase() async {
+    final dbPath = await sqflite.getDatabasesPath();
     final path = join(dbPath, 'finance_tracker.db');
 
-    return await openDatabase(
+    return await sqflite.openDatabase(
       path,
       version: 1,
       onCreate: _onCreate,
     );
   }
 
-  static Future<void> _onCreate(Database db, int version) async {
-    await db.execute('''
+  static Future<void> _onCreate(sqflite.Database database, int version) async {
+    await database.execute('''
       CREATE TABLE $_transactionsTable (
         id TEXT PRIMARY KEY,
         description TEXT NOT NULL,
@@ -37,7 +37,7 @@ class DatabaseService {
       )
     ''');
 
-    await db.execute('''
+    await database.execute('''
       CREATE TABLE $_goalsTable (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -57,17 +57,17 @@ class DatabaseService {
     await db.insert(
       _transactionsTable,
       t.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
     );
   }
 
   static Future<List<Transaction>> fetchAllTransactions() async {
     final db = await database;
-    final maps = await db.query(
+    final List<Map<String, Object?>> maps = await db.query(
       _transactionsTable,
       orderBy: 'date DESC',
     );
-    return maps.map(Transaction.fromMap).toList();
+    return maps.map((map) => Transaction.fromMap(map)).toList();
   }
 
   static Future<void> deleteTransaction(String id) async {
@@ -86,17 +86,17 @@ class DatabaseService {
     await db.insert(
       _goalsTable,
       goal.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
     );
   }
 
   static Future<List<SavingsGoal>> fetchAllGoals() async {
     final db = await database;
-    final maps = await db.query(
+    final List<Map<String, Object?>> maps = await db.query(
       _goalsTable,
       orderBy: 'createdAt DESC',
     );
-    return maps.map(SavingsGoal.fromMap).toList();
+    return maps.map((map) => SavingsGoal.fromMap(map)).toList();
   }
 
   static Future<void> updateGoal(SavingsGoal goal) async {
